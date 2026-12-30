@@ -16,7 +16,7 @@ ON_VERCEL = bool(os.getenv("VERCEL"))
 
 CHUNK_SIZE = 1200         # characters
 OVERLAP = 200             # characters repeated in the next chunk, so no sentence is lost
-TOP_K = 8                 # chunks sent to the AI for each question
+TOP_K = 12                # chunks sent to the AI for each question
 CHECKLIST_TOP_K = 12      # a category can have several requirements, so it reads more
 
 MAX_FILE_MB = 25

@@ -1,5 +1,7 @@
 """Every call to OpenAI is in this file."""
 
+import re
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 
 from openai import OpenAI
@@ -41,6 +43,9 @@ class Answer(BaseModel):
 
 
 class Review(BaseModel):
+    thing_asked: str = Field(description="The thing the question asks about, without the product")
+    thing_in_quotes: str = Field(description="The thing the quotes really give, in the words of the quotes")
+    same_thing: bool = Field(description="True if both are the same thing or a synonym. False if they are only related, such as letters for a colour")
     asked_about: str = Field(description="The exact grade, product, test or topic in the question")
     quotes_about: str = Field(description="The exact grade, product, test or topic the quotes cover, using the extracts to see what they belong to")
     same_subject: bool = Field(description="False if these are different, such as another grade, another standard or another test method")
@@ -62,8 +67,16 @@ RULES = (
 )
 
 
+def simple(text: str) -> str:
+    """Plain quote marks and bullets. The AI breaks curly quotes and Word bullets when it copies them, and then
+    a correct quote no longer matches the document."""
+    text = re.sub(r"[“”„‘’]", "'", re.sub(r"[‐‑‒–—−]", "-", text))
+    text = re.sub(r"[•▪●○◦\ue000-\uf8ff]", "*", text)
+    return "".join(c for c in text if c in "\n\t" or unicodedata.category(c)[0] != "C")
+
+
 def ask_llm(task: str, chunks: list[dict], output: type[BaseModel]) -> BaseModel:
-    extracts = "\n\n".join(f"<extract>\n{c['text']}\n</extract>" for c in chunks)
+    extracts = "\n\n".join(f"<extract>\n{simple(c['text'])}\n</extract>" for c in chunks)
     result = OpenAI(max_retries=RETRIES).responses.parse(
         model=config.CHAT_MODEL,
         instructions=RULES,

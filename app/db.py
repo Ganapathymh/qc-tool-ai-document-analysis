@@ -8,7 +8,7 @@ from psycopg.types.json import Jsonb
 from . import config
 
 # Change this when prompts or checks change, so that old saved results are not reused.
-RESULT_VERSION = f"1:{config.CHAT_MODEL}"
+RESULT_VERSION = f"2:{config.CHAT_MODEL}"
 
 
 def connect() -> psycopg.Connection:

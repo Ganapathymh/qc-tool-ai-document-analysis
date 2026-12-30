@@ -49,15 +49,24 @@ def review_answer(question: str, answer: dict, chunks: list[dict]) -> dict:
         f"QUESTION: {question}\nANSWER: {answer['answer']}\nQUOTES:\n{quotes}"
     )
     review = ai.ask_llm(task, chunks, ai.Review)
-    if review.same_subject and review.answer_supported:
-        return answer
-    return {"answer": verify.NOT_CONFIRMED if review.same_subject else verify.NOT_FOUND, "pages": [], "quotes": []}
+    if not (review.same_subject and review.same_thing):
+        return {"answer": verify.NOT_FOUND, "pages": [], "quotes": []}
+    return answer if review.answer_supported else answer | {"answer": verify.QUOTES_ONLY}
 
 
 def answer_question(doc_id: str, question: str) -> dict:
     chunks = search.find_chunks(doc_id, [question], config.TOP_K)[0]
     if verify.codes_missing(question, chunks):
         return {"answer": verify.NOT_FOUND, "pages": [], "quotes": []}
-    task = f"Answer this question from the extracts. If they do not answer it, set found to false.\nQUESTION: {question}"
-    draft = verify.confirm_answer(question, ai.ask_llm(task, chunks, ai.Answer), chunks)
+    task = (
+        "Answer this question from the extracts. If they do not answer it, set found to false. "
+        "The extracts are only a part of a longer document. If the value depends on the product, grade or section, give "
+        "each value with the product or section it belongs to, and never call one of them the value for the whole document. "
+        "Copy each list item as its own quote. Never add words to a quote, such as a product name. "
+        f"If the answer names a product or section, also quote the line that names it.\nQUESTION: {question}"
+    )
+    for _ in range(2):  # the AI sometimes changes a word in a quote, so an unproven answer gets one more try
+        draft = verify.confirm_answer(question, ai.ask_llm(task, chunks, ai.Answer), chunks)
+        if draft["quotes"] or draft["answer"] == verify.NOT_FOUND:
+            break
     return review_answer(question, draft, chunks)

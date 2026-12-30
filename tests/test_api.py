@@ -182,7 +182,7 @@ def test_new_ai_version_does_not_reuse_old_results(client, monkeypatch):
 def test_same_question_is_paid_for_once(client, monkeypatch):
     def fake_llm(task, chunks, output):
         if output is ai.Review:
-            return ai.Review(asked_about="", quotes_about="", same_subject=True, answer_supported=True)
+            return ai.Review(thing_asked="hardness", thing_in_quotes="hardness", same_thing=True, asked_about="", quotes_about="", same_subject=True, answer_supported=True)
         return ai.Answer(quotes=[TEXT], found=True, answer="22 HRC")
 
     monkeypatch.setattr(ai, "ask_llm", fake_llm)

@@ -140,7 +140,7 @@
 
     <section id="askBox" hidden>
       <h2>Ask a question</h2>
-      <p class="hint">Answers come only from this document</p>
+      <p class="hint">Answers come only from this document. In a long document, other pages can have more, so ask about one product or grade at a time.</p>
       <form class="bar" id="askForm">
         <input type="text" id="question" class="grow" placeholder="For example: What is the maximum hardness?" aria-label="Your question" minlength="3" maxlength="1000" required>
         <button id="askBtn">Ask</button>
@@ -324,7 +324,7 @@ $("run").onclick = async () => {
     $("copyAll").hidden = $("resultBox").hidden = false;
     showRows();
     const failed = data.filter(c => c.error).length, found = data.filter(c => c.findings.length).length;
-    status("runStatus", `Requirements found in ${found} of ${data.length} checks.` + (failed ? ` ${failed} could not be checked.` : " Please review them before use."), failed ? "error" : "");
+    status("runStatus", `Requirements found in ${found} of ${data.length} checks.` + (failed ? ` ${failed} could not be checked.` : " Please review them before use. In a long document, other pages can have more."), failed ? "error" : "");
   } catch (e) { status("runStatus", e.message, "error"); }
   finally { $("run").disabled = false; }
 };
