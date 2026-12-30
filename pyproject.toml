@@ -1,0 +1,23 @@
+[project]
+name = "qc-document-assistant"
+version = "1.0.0"
+description = "RAG assistant that answers QC questions from technical specifications, with proof"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "openai",
+    "psycopg[binary]",
+    "pydantic",
+    "pypdf",
+    "python-docx",
+    "python-dotenv",
+    "python-multipart",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = ["httpx", "pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

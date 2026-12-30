@@ -1,82 +1,82 @@
-# QC Tool — AI Technical Document Analysis
+# QC Document Assistant (RAG)
 
-Upload a technical specification PDF → AI analyzes it chunk by chunk → get back a formatted QC report as a downloadable PDF. Built for quality-control teams reviewing large technical documents.
+Upload a technical specification. The app answers a standard QC checklist and any extra question, and shows the exact words and page behind every answer.
 
-**Stack:** Next.js + TypeScript + Tailwind (frontend) · n8n (orchestration) · Google Gemini 2.5 Pro (analysis) · PDF.co (report generation) · Docker
+It replaces an earlier n8n workflow that sent the whole document to an AI model for every request and returned a PDF.
 
----
-
-## The business problem
-
-QC engineers receive technical specification documents that are dozens of pages long. Reviewing each one manually takes hours per document. This tool reduces that to minutes: the AI reads the full document, extracts the technical requirements that matter, and produces a structured QC report.
-
-## Architecture
+## How it works
 
 ```mermaid
-graph TB
-    subgraph Frontend["🌐 Next.js Frontend (Docker)"]
-        Login["Login"] --> Upload["📄 PDF Upload"]
-        Upload --> Prompt["✏️ Prompt Editor<br/>(customize analysis focus)"]
-        Result["📊 Result Display +<br/>PDF download"]
-    end
-
-    subgraph n8n["⚙️ n8n Workflow"]
-        W["Webhook"] --> Extract["Extract text from PDF"]
-        Extract --> Chunk["Split into chunks<br/>(context-window safe)"]
-        Chunk --> G1["🤖 Gemini 2.5 Pro<br/>analyzes each chunk"]
-        G1 --> Merge["Merge chunk analyses"]
-        Merge --> G2["🤖 Gemini 2.5 Pro<br/>synthesizes final report"]
-        G2 --> PDF["PDF.co generates<br/>formatted PDF report"]
-        PDF --> Download["Fetch generated PDF"]
-    end
-
-    Prompt -->|POST PDF + prompt| W
-    Download -->|PDF report| Result
+flowchart LR
+    A[PDF, DOCX or TXT] --> F{Same text<br/>seen before?}
+    F -- yes --> R[(Saved results)]
+    F -- no --> G{QC document?}
+    G -- no --> X[Refused]
+    G -- yes --> C[Chunks + embeddings] --> D[(PostgreSQL + pgvector)]
+    Q[Checklist or question] --> S[Search by meaning + exact words]
+    D --> S --> L[LLM answers with exact quotes]
+    L --> V[Code checks quote and numbers]
+    V --> O[Answer + quote + page]
+    O --> R
 ```
 
-## Why the chunking design matters
+| Problem | Solution |
+|---|---|
+| The AI invents a value | It must copy the exact words. Plain code checks that the words and numbers are in the document, and removes the answer if not |
+| A real quote answers the wrong question (X52 values for X65) | A code rule refuses grades that are not in the text, and a second AI call compares the subject |
+| Long documents hide codes such as `ASTM E309` | Search by meaning and by exact words, combined with reciprocal rank fusion |
+| Two people check the same document | The text is hashed. The same text reuses the saved embeddings, checklist and confirmed answers |
+| Someone uploads a CV | One small AI call refuses unrelated files before the main cost |
+| Scanned pages | They are listed in a warning, so "Not found" is not misunderstood |
+| Strangers use the public link | Team password, signed cookie, limit on wrong passwords, daily cost limits |
 
-Large technical documents exceed any LLM's practical input for detailed analysis. The workflow:
+## Results
 
-1. **Splits** the extracted text into chunks that fit comfortably in Gemini's context
-2. **Analyzes each chunk separately** — the prompt tells Gemini which chunk it's processing (`chunk 3 of 7`) so it maintains context
-3. **Synthesizes** all chunk analyses into one coherent report in a second Gemini pass
+Measured with made-up documents, `gpt-4.1-mini` and `text-embedding-3-small`:
 
-This map-reduce pattern handles documents of any size with consistent quality.
+| Test | Meaning only | Meaning + exact words |
+|---|---|---|
+| 1,000 pages (A): facts found, with the correct page | 6 of 20 | **20 of 20** |
+| 1,000 pages (B): other facts, reworded questions | not measured | **20 of 20** |
+| Questions that A and B do not answer: refused | 5 of 5 (A) | **10 of 10** |
 
-## Repository contents
+A 1,000-page text PDF is ready in about 12 seconds.
+
+## Project layout
 
 ```
-├── app/                    ← Next.js app router pages
-├── components/             ← FileUpload, PromptEditor, ResultDisplay, LoginForm
-├── hooks/useAuth.tsx       ← session handling
-├── lib/api.ts              ← n8n webhook client (20-min timeout for large docs)
-├── n8n-workflow/
-│   └── qc-tool-workflow.json   ← the complete importable workflow
-├── Dockerfile + docker-compose.yml
-└── DEPLOYMENT_GUIDE.md
+app/
+  main.py         web API
+  auth.py         team password and session cookie
+  documents.py    read files, fingerprint, chunks
+  search.py       search by meaning and exact words
+  ai.py           every OpenAI call
+  verify.py       proof that an answer is in the document (no AI)
+  qc.py           checklist and questions
+  categories.py   the QC categories
+  db.py, schema.sql   PostgreSQL + pgvector
+  static/index.html   the page
+tests/            real database, fake AI
+docs/             deployment guide and a sample document
 ```
 
-## Run it yourself
+## Run it on your computer
 
-**Backend (n8n):**
-1. Import `n8n-workflow/qc-tool-workflow.json` into any n8n instance
-2. Connect credentials: Google Gemini (PaLM API) + PDF.co
-3. Activate — the webhook goes live
+You need [uv](https://docs.astral.sh/uv/) and Docker.
 
-**Frontend:**
 ```bash
-cp .env.example .env.local        # set NEXT_PUBLIC_N8N_WEBHOOK_URL
-npm install && npm run dev        # or: docker-compose up
+docker compose up -d          # local database
+cp .env.example .env          # then add your OpenAI key and a password
+uv run uvicorn app.main:app --port 8010
 ```
 
-## Engineering highlights
+Open http://127.0.0.1:8010 and try [docs/sample-specification.txt](docs/sample-specification.txt). Run the tests with `uv run pytest`.
 
-- **Map-reduce AI pattern** — chunk-wise analysis + synthesis pass, handles arbitrarily large documents
-- **Editable analysis prompt** — QC engineers adjust what the AI focuses on per document type, no code changes
-- **20-minute client timeout** — large documents process without the frontend giving up
-- **Dockerized** — one `docker-compose up` for reproducible deployment
+To put it online, see [docs/deploy-vercel.md](docs/deploy-vercel.md).
 
----
+## Limits
 
-*Production system running in a manufacturing company — sanitized for portfolio use (webhook URLs and credentials replaced with placeholders).*
+- **Pictures are not read.** Scanned pages need OCR first. The app shows which pages it could not read.
+- **The checklist is not a full list for very long documents.** Each category reads the 12 best chunks. On the two 1,000-page tests it listed 19 and 14 of 20 known facts. A QC engineer must review the result.
+- **One team, one password.** Everyone who logs in can see and delete all documents.
+- **Document text is sent to OpenAI and saved in your database.** Upload only documents you are allowed to share this way.

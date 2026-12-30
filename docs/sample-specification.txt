@@ -1,0 +1,20 @@
+SAMPLE PIPE SPECIFICATION (made up for testing)
+
+1. Material
+Seamless carbon steel line pipe to API 5L Grade X52 PSL2. Sizes: 8.625 in OD x 12.7 mm WT.
+Material manufactured before 2024 shall not be accepted.
+Certificates: EN 10204 Type 3.2.
+
+2. Mechanical
+Yield strength 360 to 530 MPa. Tensile strength 460 to 760 MPa.
+Charpy V-notch at -20 C: average 41 J, single 31 J minimum.
+Hardness shall not exceed 250 HV10.
+
+3. Sour service
+Pipe shall comply with NACE MR0175 / ISO 15156.
+
+4. NDT
+Full body ultrasonic testing, 100 %, to ISO 10893-10 acceptance level U2.
+
+5. Marking and packing
+Paint stencil: manufacturer, heat number, grade, size. Plastic end caps on both ends. Colour band: green, 50 mm wide.

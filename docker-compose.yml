@@ -1,18 +1,15 @@
-version: '3.8'
-
+# Local database for development. On Vercel, use a hosted PostgreSQL with pgvector instead.
 services:
-  technical-spec-engine:
-    build: .
-    ports:
-      - "3000:3000"
+  db:
+    image: pgvector/pgvector:pg17
     environment:
-      - NODE_ENV=production
-      - NEXT_PUBLIC_N8N_WEBHOOK_URL=https://YOUR_N8N_INSTANCE/webhook/qc-tool-upload
-    restart: always
-    container_name: technical-spec-engine
-    networks:
-      - app-network
+      POSTGRES_USER: qc
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: qc
+    ports:
+      - "127.0.0.1:5440:5432"
+    volumes:
+      - qc-data:/var/lib/postgresql/data
 
-networks:
-  app-network:
-    driver: bridge
+volumes:
+  qc-data:
