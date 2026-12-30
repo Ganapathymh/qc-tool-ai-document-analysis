@@ -71,6 +71,11 @@ def home():
         "Cache-Control": "no-cache", "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff"})
 
 
+@app.get("/api/brand")
+def brand():
+    return config.brand()
+
+
 @app.post("/api/login")
 def login(body: Login, request: Request, response: Response):
     key = f"wrong-password:{caller(request)}"

@@ -1,6 +1,7 @@
 """All settings come from environment variables (.env on your PC, project settings on Vercel)."""
 
 import os
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -28,6 +29,16 @@ DAILY_LIMITS = {          # for the whole team; only work that costs money is co
     "question": int(os.getenv("MAX_QUESTIONS_PER_DAY", "500")),
 }
 MAX_WRONG_PASSWORDS = 20  # per address and day
+
+
+def brand() -> dict:
+    """Optional company name, logo and colour. They are settings, so they never need to be in the code."""
+    logo, color = os.getenv("BRAND_LOGO", ""), os.getenv("BRAND_COLOR", "")
+    return {
+        "name": os.getenv("BRAND_NAME", ""),
+        "logo": logo if re.match(r"(https://|data:image/(png|jpeg|webp);base64,)", logo) else "",
+        "color": color if re.fullmatch(r"#[0-9a-fA-F]{6}", color) else "",
+    }
 
 
 def check_settings() -> None:

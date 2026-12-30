@@ -10,6 +10,7 @@
    | `DATABASE_URL` | the pooled connection string |
    | `APP_PASSWORD` | a long team password (at least 12 characters) |
 
+   Optional, to show your company on the page: `BRAND_NAME`, `BRAND_LOGO` (an `https://` address, or a small image as `data:image/png;base64,...`) and `BRAND_COLOR` (for example `#0b4f9e`).
 4. **Deploy**, open the link and log in.
 5. **OpenAI:** set a monthly budget in your OpenAI account. The app also has daily limits (`MAX_DOCUMENTS_PER_DAY`, `MAX_CHECKLISTS_PER_DAY`, `MAX_QUESTIONS_PER_DAY`).
 

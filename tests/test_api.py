@@ -47,6 +47,16 @@ def test_logout(client):
     assert client.get("/api/documents").status_code == 401
 
 
+def test_brand_is_public_and_refuses_unsafe_values(visitor, monkeypatch):
+    monkeypatch.setenv("BRAND_NAME", "Acme")
+    monkeypatch.setenv("BRAND_LOGO", "data:image/png;base64,AAAA")
+    monkeypatch.setenv("BRAND_COLOR", "#e60002")
+    assert visitor.get("/api/brand").json() == {"name": "Acme", "logo": "data:image/png;base64,AAAA", "color": "#e60002"}
+    monkeypatch.setenv("BRAND_LOGO", "javascript:alert(1)")
+    monkeypatch.setenv("BRAND_COLOR", "red;background:url(x)")
+    assert visitor.get("/api/brand").json() == {"name": "Acme", "logo": "", "color": ""}
+
+
 # ---------- upload ----------
 
 def test_file_in_parts_is_joined_and_the_parts_are_deleted(client):

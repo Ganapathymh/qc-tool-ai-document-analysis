@@ -4,93 +4,170 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QC Document Assistant</title>
+<link rel="icon" href="data:,">
 <style>
+  :root { --brand: #0b4f9e; --ink: #1d232b; --soft: #5b6572; --line: #dfe3e8; --bg: #f4f5f7; --ok: #1c7a45; --warn: #a65b00; --bad: #b42318; }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 "Segoe UI", Arial, sans-serif; color: #1f2937; background: #f5f7fa; }
-  header { background: #0b4f9e; color: #fff; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; }
-  header h1 { margin: 0; font-size: 21px; }
-  main { max-width: 1200px; margin: 24px auto; padding: 0 16px; }
-  section { background: #fff; border: 1px solid #dde3ea; border-radius: 8px; padding: 20px; margin-bottom: 18px; }
-  h2 { margin: 0 0 12px; font-size: 17px; }
-  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .bar input[type=text], .bar input[type=password] { flex: 1; min-width: 220px; padding: 10px; border: 1px solid #b8c2cf; border-radius: 6px; font: inherit; }
-  button { padding: 9px 16px; border: 0; border-radius: 6px; background: #0b4f9e; color: #fff; font: inherit; cursor: pointer; }
-  button.light { background: #e6edf6; color: #0b4f9e; }
-  button:disabled { opacity: .5; cursor: default; }
-  .status { margin-top: 10px; color: #55606e; }
-  .warning { margin-top: 10px; padding: 10px; background: #fff4e0; border-left: 4px solid #d98200; }
-  .status.error { color: #b42318; }
-  .scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; margin-top: 14px; }
-  th, td { border: 1px solid #dde3ea; padding: 8px 10px; text-align: left; vertical-align: top; }
-  th { background: #eef3f9; }
-  td.none { color: #7a8594; }
-  #recent h3 { font-size: 15px; margin: 18px 0 6px; }
-  .doc { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid #dde3ea; padding: 8px 0; }
-  .doc span { overflow-wrap: anywhere; }
-  .doc small { color: #55606e; }
-  .doc div { display: flex; gap: 8px; flex-shrink: 0; }
-  .qa { border-top: 1px solid #dde3ea; margin-top: 14px; padding-top: 14px; }
-  .qa p { margin: 4px 0 8px; white-space: pre-wrap; }
-  .qa .source { color: #55606e; border-left: 3px solid #b8c2cf; padding-left: 10px; }
   [hidden] { display: none !important; }
+  body { margin: 0; font: 15px/1.5 "Segoe UI", system-ui, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  h1, h2, p { margin: 0; }
+  button, input { font: inherit; }
+  button { padding: 9px 16px; border: 1px solid transparent; border-radius: 7px; background: var(--brand); color: #fff; font-weight: 600; cursor: pointer; }
+  button:hover { filter: brightness(.92); }
+  button.light { background: #fff; color: var(--ink); border-color: #c5cbd3; font-weight: 500; }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 40%, white); outline-offset: 2px; }
+  input[type=text], input[type=password], input[type=search] { width: 100%; padding: 10px 12px; border: 1px solid #b7bfc9; border-radius: 7px; background: #fff; }
+
+  /* login */
+  #loginBox { min-height: 100vh; display: grid; place-items: center; padding: 20px; border-top: 6px solid var(--brand); }
+  #loginForm { width: 100%; max-width: 380px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 32px; text-align: center; }
+  #loginForm img { height: 120px; max-width: 100%; object-fit: contain; margin-bottom: 14px; }
+  #loginForm h1 { font-size: 21px; }
+  #loginForm p { color: var(--soft); margin: 4px 0 20px; }
+  #loginForm label { display: block; text-align: left; font-weight: 600; margin-bottom: 6px; }
+  #loginForm button { width: 100%; margin-top: 14px; padding: 11px; }
+
+  /* page */
+  header { background: #fff; border-top: 6px solid var(--brand); border-bottom: 1px solid var(--line); }
+  .head { max-width: 1160px; margin: auto; padding: 10px 20px; display: flex; align-items: center; gap: 14px; }
+  .head img { height: 54px; }
+  .head h1 { font-size: 19px; line-height: 1.25; }
+  .head small { color: var(--soft); }
+  .head button { margin-left: auto; }
+  main { max-width: 1160px; margin: 22px auto 60px; padding: 0 20px; display: grid; gap: 18px; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 20px; min-width: 0; }
+  h2 { font-size: 17px; }
+  .hint { color: var(--soft); margin: 2px 0 14px; }
+  .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .bar .grow { flex: 1; min-width: 200px; }
+  .status { margin-top: 10px; color: var(--soft); }
+  .status:empty { display: none; }
+  .status.error { color: var(--bad); font-weight: 600; }
+  .status.busy::before { content: ""; display: inline-block; width: 13px; height: 13px; margin-right: 8px; vertical-align: -2px; border: 2px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(1turn); } }
+  @media (prefers-reduced-motion: reduce) { .status.busy::before { animation: none; } }
+  .warning { margin-top: 12px; padding: 11px 14px; background: #fff5e5; border-left: 4px solid #d98200; border-radius: 4px; }
+
+  #drop { display: block; border: 2px dashed #b7bfc9; border-radius: 10px; padding: 26px; text-align: center; cursor: pointer; }
+  #drop:hover, #drop.over, #drop:focus-within { border-color: var(--brand); background: #fafbfc; }
+  #drop strong { display: block; overflow-wrap: anywhere; }
+  #drop span { color: var(--soft); }
+  #file { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  #upload { margin-top: 12px; }
+  #recent h3 { font-size: 14px; margin: 20px 0 4px; }
+  .doc { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; }
+  .doc span { overflow-wrap: anywhere; }
+  .doc small { color: var(--soft); white-space: nowrap; }
+  .doc div { display: flex; gap: 8px; flex-shrink: 0; }
+  .doc button { padding: 5px 12px; }
+
+  .open { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .open strong { font-size: 17px; overflow-wrap: anywhere; }
+  .tools { margin-top: 14px; }
+  .tools label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .scroll { overflow-x: auto; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border-bottom: 1px solid var(--line); padding: 9px 10px; text-align: left; vertical-align: top; }
+  th { background: #f4f5f7; font-size: 13px; white-space: nowrap; }
+  td.cat { font-weight: 600; min-width: 170px; }
+  td.spec { min-width: 200px; font-weight: 600; }
+  td q { display: block; font-weight: 400; color: var(--soft); font-size: 13.5px; margin-top: 2px; }
+  td.none { color: var(--soft); }
+  td.alert { color: var(--warn); }
+
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .chips button { padding: 5px 12px; border-radius: 99px; font-size: 13.5px; }
+  .qa { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
+  .qa .answer { margin: 6px 0; white-space: pre-wrap; }
+  .qa .source { margin: 0 0 10px; padding: 6px 12px; border-left: 3px solid var(--brand); color: var(--soft); white-space: pre-wrap; }
+  .qa button { padding: 5px 12px; }
+  @media (max-width: 600px) { .head small { display: none; } .doc { align-items: flex-start; flex-direction: column; } }
 </style>
 </head>
 <body>
-<header><h1>QC Document Assistant</h1><button id="logout" class="light" hidden>Log out</button></header>
-<main>
-  <section id="loginBox" hidden>
-    <h2>Log in</h2>
-    <form class="bar" id="loginForm">
-      <input type="password" id="password" placeholder="Team password" aria-label="Team password" autocomplete="current-password" maxlength="200" required>
-      <button id="loginBtn">Log in</button>
-    </form>
+<div id="loginBox" hidden>
+  <form id="loginForm">
+    <img class="logo" alt="" hidden>
+    <h1>QC Document Assistant</h1>
+    <p>Log in with your team password</p>
+    <label for="password">Password</label>
+    <input type="password" id="password" autocomplete="current-password" maxlength="200" required>
+    <button id="loginBtn">Log in</button>
     <div class="status" id="loginStatus" role="status"></div>
-  </section>
+  </form>
+</div>
 
-  <section id="uploadBox" hidden>
-    <h2>1. Upload the specification</h2>
-    <div class="bar">
-      <input type="file" id="file" accept=".pdf,.docx,.txt" aria-label="Specification file">
-      <button id="upload">Upload</button>
-    </div>
-    <div class="status" id="uploadStatus" role="status">PDF, DOCX or TXT, up to 25 MB</div>
-    <div class="warning" id="pageWarning" role="alert" hidden></div>
-    <div id="recent"></div>
-  </section>
+<div id="appBox" hidden>
+  <header><div class="head">
+    <img class="logo" alt="" hidden>
+    <div><h1>QC Document Assistant</h1><small>Check a specification and ask questions, with proof from the document</small></div>
+    <button id="logout" class="light">Log out</button>
+  </div></header>
+  <main>
+    <section>
+      <h2>Upload a specification</h2>
+      <p class="hint">Specifications, datasheets, test certificates and inspection plans</p>
+      <label id="drop">
+        <input type="file" id="file" accept=".pdf,.docx,.txt" aria-label="Specification file">
+        <strong id="fileName">Choose a file or drop it here</strong>
+        <span>PDF, DOCX or TXT, up to 25 MB</span>
+      </label>
+      <button id="upload" disabled>Upload and read</button>
+      <div class="status" id="uploadStatus" role="status"></div>
+      <div id="recent"></div>
+    </section>
 
-  <section id="checkBox" hidden>
-    <h2>2. Standard QC checklist</h2>
-    <div class="bar">
-      <button id="run">Answer all categories</button>
-      <button id="copyAll" class="light" hidden>Copy all</button>
-    </div>
-    <div class="status" id="runStatus" role="status"></div>
-    <div class="scroll" id="results"></div>
-  </section>
+    <section id="checkBox" hidden>
+      <div class="open"><strong id="docName"></strong><span class="hint" id="docNote"></span></div>
+      <div class="warning" id="pageWarning" role="alert" hidden></div>
+      <div class="bar tools">
+        <button id="run">Run QC checklist</button>
+        <button id="copyAll" class="light" hidden>Copy table</button>
+      </div>
+      <div class="status" id="runStatus" role="status"></div>
+      <div id="resultBox" hidden>
+        <div class="bar tools">
+          <input type="search" id="filter" class="grow" placeholder="Search in the results" aria-label="Search in the results">
+          <label><input type="checkbox" id="showEmpty"> Show categories not found</label>
+        </div>
+        <div class="scroll"><table>
+          <thead><tr><th>No.</th><th>Category</th><th>Requirement</th><th>Applies to</th><th>Standard</th><th>Page</th></tr></thead>
+          <tbody id="results"></tbody>
+        </table></div>
+      </div>
+    </section>
 
-  <section id="askBox" hidden>
-    <h2>3. Ask anything else</h2>
-    <form class="bar" id="askForm">
-      <input type="text" id="question" placeholder="e.g. What is the maximum hardness?" aria-label="Your question" minlength="3" maxlength="1000" required>
-      <button id="askBtn">Ask</button>
-    </form>
-    <div class="status" id="askStatus" role="status"></div>
-    <div id="answers"></div>
-  </section>
-</main>
+    <section id="askBox" hidden>
+      <h2>Ask a question</h2>
+      <p class="hint">Answers come only from this document</p>
+      <form class="bar" id="askForm">
+        <input type="text" id="question" class="grow" placeholder="For example: What is the maximum hardness?" aria-label="Your question" minlength="3" maxlength="1000" required>
+        <button id="askBtn">Ask</button>
+      </form>
+      <div class="chips" id="chips"></div>
+      <div class="status" id="askStatus" role="status"></div>
+      <div id="answers"></div>
+    </section>
+  </main>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
-let docId = null, rows = [];
+const PART = 4 * 1024 * 1024;   // the server refuses bigger requests, so big files go in parts
+const MAX_MB = 25;
+let docId = null, rows = [], file = null;
 
-function status(id, text, isError) {
+// ---------- helpers ----------
+function status(id, text, kind) {   // kind: "error", "busy" or nothing
   $(id).textContent = text;
-  $(id).classList.toggle("error", !!isError);
+  $(id).className = "status " + (kind || "");
 }
 const json = data => ({ headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
 async function call(method, url, options) {
-  const res = await fetch(url, { method, ...options });
+  let res;
+  try { res = await fetch(url, { method, ...options }); }
+  catch { throw new Error("No connection to the server. Please try again."); }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && url !== "/api/login") showLogin("Please log in.");
   if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Something went wrong. Please try again.");
@@ -108,12 +185,33 @@ async function copy(text, button) {
   catch { button.textContent = "Copy failed"; }
   setTimeout(() => button.textContent = old, 1500);
 }
+function ranges(numbers) {   // [1,2,3,7] -> "1-3, 7"
+  const out = [];
+  for (const n of numbers) {
+    const last = out[out.length - 1];
+    if (last && last[1] === n - 1) last[1] = n; else out.push([n, n]);
+  }
+  return out.map(([a, b]) => a === b ? a : `${a}-${b}`).join(", ");
+}
+// "MATERIAL_SIZE_GRADES" -> "Material size grades", but short forms such as PMI stay in capitals
+const KEEP = new Set("PMI UT RT MPI MT EMI LPT NDT DWT IGC NACE".split(" "));
+const title = name => name.replaceAll("_", " ").split(" ")
+  .map((w, i) => KEEP.has(w) || w.startsWith("(") ? w : i ? w.toLowerCase() : w[0] + w.slice(1).toLowerCase()).join(" ");
+
+// ---------- company name, logo and colour (from the server settings) ----------
+async function showBrand() {
+  const brand = await call("GET", "/api/brand").catch(() => ({}));
+  if (brand.color) document.documentElement.style.setProperty("--brand", brand.color);
+  if (brand.name) document.title = `QC Document Assistant | ${brand.name}`;
+  if (brand.logo) document.querySelectorAll(".logo").forEach(img => {
+    img.src = brand.logo; img.alt = brand.name || "Company logo"; img.hidden = false;
+  });
+}
 
 // ---------- login ----------
 function showLogin(message) {
   closeDocument();
-  $("loginBox").hidden = false;
-  $("uploadBox").hidden = $("logout").hidden = true;
+  $("loginBox").hidden = false; $("appBox").hidden = true;
   status("loginStatus", message || "");
 }
 $("loginForm").onsubmit = async event => {
@@ -123,41 +221,32 @@ $("loginForm").onsubmit = async event => {
     await call("POST", "/api/login", json({ password: $("password").value }));
     $("password").value = "";
     await start();
-  } catch (e) { status("loginStatus", e.message, true); }
+  } catch (e) { status("loginStatus", e.message, "error"); }
   $("loginBtn").disabled = false;
 };
 $("logout").onclick = async () => { await call("POST", "/api/logout").catch(() => {}); showLogin("You are logged out."); };
-
 async function start() {
   try { await showRecent(); } catch { return showLogin(); }
-  $("loginBox").hidden = true;
-  $("uploadBox").hidden = $("logout").hidden = false;
+  $("loginBox").hidden = true; $("appBox").hidden = false;
 }
 
 // ---------- documents ----------
-function ranges(numbers) {   // [1,2,3,7] -> "1-3, 7"
-  const out = [];
-  for (const n of numbers) {
-    const last = out[out.length - 1];
-    if (last && last[1] === n - 1) last[1] = n; else out.push([n, n]);
-  }
-  return out.map(([a, b]) => a === b ? a : `${a}-${b}`).join(", ");
-}
 function closeDocument() {   // so that old results are not mistaken for the new document
   docId = null; rows = [];
-  $("pageWarning").hidden = true;
   $("results").replaceChildren(); $("answers").replaceChildren();
   status("runStatus", ""); status("askStatus", "");
-  $("copyAll").hidden = $("checkBox").hidden = $("askBox").hidden = true;
+  $("filter").value = ""; $("showEmpty").checked = false;
+  $("copyAll").hidden = $("resultBox").hidden = $("checkBox").hidden = $("askBox").hidden = $("pageWarning").hidden = true;
 }
 function openDocument(doc, note) {
   closeDocument();
   docId = doc.id;
+  $("docName").textContent = doc.name; $("docNote").textContent = note;
   $("checkBox").hidden = $("askBox").hidden = false;
-  status("uploadStatus", `Ready: ${doc.name} (${doc.chunks} chunks)${note}`);
   const bad = doc.unreadable_pages;
   $("pageWarning").hidden = !bad.length;
-  $("pageWarning").textContent = `Warning: ${bad.length} page(s) are pictures and could not be read: ${ranges(bad)}. "Not found" does not cover these pages, so check them yourself.`;
+  $("pageWarning").textContent = `${bad.length} page(s) are pictures and could not be read: ${ranges(bad)}. "Not found" does not cover these pages, so check them yourself.`;
+  $("checkBox").scrollIntoView({ block: "start" });
 }
 async function showRecent() {
   const docs = await call("GET", "/api/documents");
@@ -165,109 +254,133 @@ async function showRecent() {
   if (!docs.length) return;
   $("recent").append(el("h3", "Documents your team already uploaded"));
   for (const doc of docs) {
-    const row = el("div", undefined, "doc"), text = el("span", doc.name + " "), buttons = el("div");
+    const row = el("div", undefined, "doc"), text = el("span", doc.name + "  "), buttons = el("div");
     text.append(el("small", new Date(doc.created_at).toLocaleDateString()));
     const open = el("button", "Open", "light"), remove = el("button", "Delete", "light");
-    open.onclick = () => openDocument(doc, " - saved before, so there is no new cost to open it");
+    open.onclick = () => openDocument(doc, "Saved before, so opening it costs nothing");
     remove.onclick = async () => {
       if (!confirm(`Delete "${doc.name}" and its results for the whole team?`)) return;
       try {
         await call("DELETE", `/api/documents/${doc.id}`);
         if (docId === doc.id) closeDocument();
-        status("uploadStatus", "Deleted.");
         await showRecent();
-      } catch (e) { status("uploadStatus", e.message, true); }
+        status("uploadStatus", "Deleted.");
+      } catch (e) { status("uploadStatus", e.message, "error"); }
     };
-    buttons.append(open, remove);
-    row.append(text, buttons);
-    $("recent").append(row);
+    buttons.append(open, remove); row.append(text, buttons); $("recent").append(row);
   }
 }
+function chooseFile(chosen) {
+  file = chosen || null;
+  $("fileName").textContent = file ? file.name : "Choose a file or drop it here";
+  const tooBig = file && file.size > MAX_MB * 1024 * 1024;
+  status("uploadStatus", tooBig ? `This file is too big. The limit is ${MAX_MB} MB.` : "", "error");
+  $("upload").disabled = !file || tooBig;
+}
+$("file").onchange = () => chooseFile($("file").files[0]);
+$("drop").ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = e => { e.preventDefault(); $("drop").classList.remove("over"); if (!$("file").disabled) chooseFile(e.dataTransfer.files[0]); };
 
-const PART = 4 * 1024 * 1024;   // the server refuses bigger requests, so big files go in parts
 $("upload").onclick = async () => {
-  const file = $("file").files[0];
-  if (!file) return status("uploadStatus", "Choose a file first.", true);
-  if (file.size > 25 * 1024 * 1024) return status("uploadStatus", "This file is too big. The limit is 25 MB.", true);
-  $("upload").disabled = true;
+  const sending = file;
+  $("upload").disabled = $("file").disabled = true;
   closeDocument();
   try {
     const uploadId = crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g,
       c => (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16));
-    const parts = Math.max(1, Math.ceil(file.size / PART));
+    const parts = Math.max(1, Math.ceil(sending.size / PART));
     for (let i = 0; i < parts; i++) {
-      status("uploadStatus", `Uploading... ${Math.round(100 * i / parts)}%`);
+      status("uploadStatus", `Uploading, ${Math.round(100 * i / parts)}%`, "busy");
       const body = new FormData();
-      body.append("file", file.slice(i * PART, (i + 1) * PART));
+      body.append("file", sending.slice(i * PART, (i + 1) * PART));
       await call("PUT", `/api/uploads/${uploadId}/${i}`, { body });
     }
-    status("uploadStatus", "Checking and reading the document. Long documents can take a few minutes...");
-    const doc = await call("POST", "/api/documents", json({ upload_id: uploadId, parts, name: file.name }));
-    openDocument(doc, doc.reused ? " - your team already uploaded it, so it was reused at no extra cost" : "");
+    status("uploadStatus", "Reading the document. A long one can take a few minutes.", "busy");
+    const doc = await call("POST", "/api/documents", json({ upload_id: uploadId, parts, name: sending.name }));
+    $("file").value = ""; chooseFile(null);
     await showRecent();
-  } catch (e) { status("uploadStatus", e.message, true); }
-  $("upload").disabled = false;
+    openDocument(doc, doc.reused ? "Your team already uploaded it, so it was reused at no extra cost" : "Ready");
+  } catch (e) { status("uploadStatus", e.message, "error"); }
+  $("file").disabled = false;
+  $("upload").disabled = !file;
 };
 
-const HEAD = ["No.", "Category", "Specification", "Context", "Standard", "Page", "Exact words in the document"];
-
+// ---------- checklist ----------
 $("run").onclick = async () => {
   const forDoc = docId;
   $("run").disabled = true;
-  status("runStatus", "Checking all categories. This can take a minute...");
+  status("runStatus", "Checking all categories. This can take a minute or two.", "busy");
   try {
     const data = await call("POST", `/api/documents/${forDoc}/checklist`);
-    if (forDoc !== docId) return;   // a new document was uploaded meanwhile
-    const note = (c, text) => [c.code, c.name, text, "", "", "", ""];
+    if (forDoc !== docId) return;   // another document was opened meanwhile
     rows = data.flatMap(c => {
-      const list = c.findings.map(f => [c.code, c.name, f.specification, f.context, f.standard, f.page, f.quote || ""]);
-      if (c.removed) list.push(note(c, `${c.removed} AI answer(s) removed: not confirmed in the document. Please check manually.`));
-      if (!list.length) list.push(note(c, c.error ? "Could not be checked, please run again" : "Not found"));
-      return list;
+      const base = { code: c.code, name: title(c.name), context: "", standard: "", page: "", quote: "" };
+      const list = c.findings.map(f => ({ ...base, spec: f.specification, context: f.context, standard: f.standard, page: f.page, quote: f.quote, kind: "found" }));
+      if (c.removed) list.push({ ...base, spec: `${c.removed} answer(s) removed because the document did not confirm them. Please check manually.`, kind: "alert" });
+      if (c.error) list.push({ ...base, spec: "Could not be checked. Please run the checklist again.", kind: "alert" });
+      return list.length ? list : [{ ...base, spec: "Not found", kind: "none" }];
     });
-    const table = el("table"), head = el("tr");
-    HEAD.forEach(h => head.append(el("th", h)));
-    table.append(head);
-    rows.forEach(r => {
-      const tr = el("tr"), empty = r[5] === "";
-      r.forEach((v, i) => tr.append(el("td", v, empty && i === 2 ? "none" : "")));
-      table.append(tr);
-    });
-    $("results").replaceChildren(table);
-    $("copyAll").hidden = false;
-    const failed = data.filter(c => c.error).length;
-    const found = data.filter(c => c.findings.length).length;
-    status("runStatus", `Found requirements in ${found} of ${data.length} checks.` + (failed ? ` ${failed} could not be checked.` : ""), failed);
-  } catch (e) { status("runStatus", e.message, true); }
+    $("copyAll").hidden = $("resultBox").hidden = false;
+    showRows();
+    const failed = data.filter(c => c.error).length, found = data.filter(c => c.findings.length).length;
+    status("runStatus", `Requirements found in ${found} of ${data.length} checks.` + (failed ? ` ${failed} could not be checked.` : " Please review them before use."), failed ? "error" : "");
+  } catch (e) { status("runStatus", e.message, "error"); }
   finally { $("run").disabled = false; }
 };
+function showRows() {
+  const wanted = $("filter").value.trim().toLowerCase();
+  const list = rows.filter(r => (r.kind !== "none" || $("showEmpty").checked)
+    && (!wanted || [r.code, r.name, r.spec, r.context, r.standard, r.quote].join(" ").toLowerCase().includes(wanted)));
+  $("results").replaceChildren(...list.map(r => {
+    const tr = el("tr"), spec = el("td", r.spec, r.kind === "found" ? "spec" : r.kind);
+    if (r.quote) spec.append(el("q", r.quote));
+    tr.append(el("td", r.code), el("td", r.name, "cat"), spec, el("td", r.context), el("td", r.standard), el("td", r.page));
+    return tr;
+  }));
+  if (!list.length) {
+    const td = el("td", "Nothing to show.", "none"), tr = el("tr");
+    td.colSpan = 6; tr.append(td); $("results").append(tr);
+  }
+}
+$("filter").oninput = $("showEmpty").onchange = showRows;
 
-// Tabs and new lines, so it pastes straight into Excel or a Word table
+// Tabs and new lines, so it pastes straight into Excel or a Word table. Always the full table, also "Not found".
 $("copyAll").onclick = () => copy(
-  [HEAD, ...rows].map(r => r.map(v => String(v).replace(/\s+/g, " ")).join("\t")).join("\n"), $("copyAll"));
+  [["No.", "Category", "Requirement", "Applies to", "Standard", "Page", "Exact words in the document"],
+   ...rows.map(r => [r.code, r.name, r.spec, r.context, r.standard, r.page, r.quote])]
+    .map(r => r.map(v => String(v).replace(/\s+/g, " ")).join("\t")).join("\n"), $("copyAll"));
 
+// ---------- questions ----------
+for (const text of ["What is the maximum hardness?", "Which certificates are required?", "What marking is required?"]) {
+  const chip = el("button", text, "light");
+  chip.type = "button";
+  chip.onclick = () => { if (!$("askBtn").disabled) { $("question").value = text; $("askForm").requestSubmit(); } };
+  $("chips").append(chip);
+}
 $("askForm").onsubmit = async event => {
   event.preventDefault();
   const question = $("question").value.trim(), forDoc = docId;
   $("askBtn").disabled = true;
-  status("askStatus", "Looking in the document...");
+  status("askStatus", "Looking in the document.", "busy");
   try {
     const a = await call("POST", `/api/documents/${forDoc}/ask`, json({ question }));
     if (forDoc !== docId) return;
     const pages = a.pages.length ? ` (Page ${a.pages.join(", ")})` : "";
-    const source = (a.quotes || []).map(q => `"${q}"`).join("\n");
+    const source = a.quotes.map(q => `"${q}"`).join("\n");
     const box = el("div", undefined, "qa"), button = el("button", "Copy", "light");
     button.onclick = () => copy(`${question}\n${a.answer}${pages}` + (source ? `\nFrom the document:\n${source}` : ""), button);
-    box.append(el("strong", question), el("p", a.answer + pages));
-    if (source) box.append(el("p", "From the document:\n" + source, "source"));
+    box.append(el("strong", question), el("p", a.answer + pages, "answer"));
+    if (source) box.append(el("p", source, "source"));
     box.append(button);
     $("answers").prepend(box);
     $("question").value = "";
     status("askStatus", "");
-  } catch (e) { status("askStatus", e.message, true); }
+  } catch (e) { status("askStatus", e.message, "error"); }
   finally { $("askBtn").disabled = false; }
 };
 
+showBrand();
 start();
 </script>
 </body>
