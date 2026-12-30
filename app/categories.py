@@ -1,4 +1,4 @@
-"""The same QC categories as the n8n prompt: (code, name, what to search for)."""
+"""The standard QC categories: (code, name, what to search for)."""
 
 CATEGORIES = [
     ("1", "MATERIAL_SIZE_GRADES_MANUFACTURING", "material grade, pipe size, ASTM or API grade, seamless or welded, manufacturing process"),

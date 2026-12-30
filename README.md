@@ -2,7 +2,7 @@
 
 Upload a technical specification. The app answers a standard QC checklist and any extra question, and shows the exact words and page behind every answer.
 
-It replaces an earlier n8n workflow that sent the whole document to an AI model for every request and returned a PDF.
+QC engineers normally read long specifications page by page to find each requirement. This tool finds them, so the engineer can confirm instead of search.
 
 ## How it works
 
